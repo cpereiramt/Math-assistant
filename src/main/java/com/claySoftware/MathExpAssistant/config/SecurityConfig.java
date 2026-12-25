@@ -10,8 +10,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
-import org.springframework.security.oauth2.client.web.HttpSessionOAuth2AuthorizationRequestRepository;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -41,7 +41,11 @@ public class SecurityConfig {
         @Bean
         public SecurityFilterChain securityFilterChain(HttpSecurity http,
                         ApiAuthenticationEntryPoint apiEntryPoint,
-                        OAuth2LoginSuccessHandler successHandler, AdminBypass adminBypass) throws Exception {
+                        OAuth2LoginSuccessHandler successHandler, AdminBypass adminBypass,
+                        ClientRegistrationRepository clients) throws Exception {
+                var resolver = new DefaultOAuth2AuthorizationRequestResolver(clients, "/oauth2/authorization");
+                resolver.setAuthorizationRequestCustomizer(request -> request.additionalParameters(
+                                params -> params.put("prompt", "select_account")));
 
                 http
                                 .csrf(csrf -> csrf.disable())
@@ -95,7 +99,9 @@ public class SecurityConfig {
                                                   .defaultAuthenticationEntryPointFor(
                                                         apiEntryPoint,                                                        
                                                         new AntPathRequestMatcher("/api/**")))
-                                .oauth2Login(oauth2 -> oauth2.successHandler(successHandler));
+                                .oauth2Login(oauth2 -> oauth2
+                                                .authorizationEndpoint(endpoint -> endpoint.authorizationRequestResolver(resolver))
+                                                .successHandler(successHandler));
 
                 http.addFilterBefore(
                                 new JwtAuthenticationFilter(jwtTokenProvider),
