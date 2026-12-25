@@ -1,0 +1,47 @@
+name: MA-001 backend
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Start isolated MongoDB replica set
+        run: |
+          docker run -d --name mongo -p 127.0.0.1:27017:27017 mongo:7.0 --replSet rs0 --bind_ip_all
+          mongo_eval() { docker exec mongo mongosh --quiet --eval "$1"; }
+          for i in {1..30}; do
+            if mongo_eval 'db.adminCommand({ping:1})'; then break; fi
+            sleep 2
+          done
+          mongo_eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27017"}]})'
+          for i in {1..30}; do
+            if mongo_eval 'quit(db.hello().isWritablePrimary ? 0 : 1)'; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Run Gradle tests
+        env:
+          USE_AWS_SECRETS: 'false'
+          SPRING_DATA_MONGODB_URI: mongodb://localhost:27017/math_assistant_ci?replicaSet=rs0
+          FORMULA_TEST_MONGO_URI: mongodb://localhost:27017/math_assistant_ci?replicaSet=rs0
+        run: bash gradlew --no-daemon test
+      - name: Save test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit
+          path: build/test-results/test/*.xml
+          if-no-files-found: error
+          retention-days: 5
