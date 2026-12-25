@@ -30,6 +30,15 @@ public class JwtTokenProvider {
         this.userService = userService;
     }
 
+    static String displayName(OidcUser user) {
+        String name = user.getFullName();
+        if (name == null || name.isBlank() || name.strip().equals(user.getSubject())) {
+            name = (java.util.Objects.toString(user.getGivenName(), "").strip() + " "
+                    + java.util.Objects.toString(user.getFamilyName(), "").strip()).strip();
+        }
+        return name.isBlank() || name.equals(user.getSubject()) ? "User" : name.strip();
+    }
+
     public String createToken(Authentication authentication) {
         String sub;
         String username;
@@ -38,7 +47,7 @@ public class JwtTokenProvider {
         if (authentication.getPrincipal() instanceof OidcUser) {
             OidcUser oidcUser = (OidcUser) authentication.getPrincipal();
             sub = oidcUser.getSubject();
-            username = oidcUser.getName();
+            username = displayName(oidcUser);
             email = oidcUser.getEmail();
             Map<String, Object> claims = oidcUser.getClaims();
             pictureUrl = claims.get("picture") != null ? claims.get("picture").toString() : null;

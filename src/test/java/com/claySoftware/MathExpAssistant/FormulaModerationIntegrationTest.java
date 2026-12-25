@@ -375,6 +375,8 @@ class FormulaModerationIntegrationTest {
         call(put(API + "/admin/units/mL").content("""
                 {"name":"Milliliter","reference":"L","factor":"0.001","active":true}
                 """), ADMIN).andExpect(status().isOk()).andExpect(jsonPath("$.unit.dimension").value("CUSTOM:Volume"));
+        call(get(API + "/units"), MEASURED_OWNER)
+                .andExpect(jsonPath("$[?(@.code == 'cm' && @.unit.reference == 'm')]").isNotEmpty());
         String path = API + "/admin/units/cm";
         String centimeter = """
                 {"name":"Centimeter","reference":"m","factor":"0.01","active":true}

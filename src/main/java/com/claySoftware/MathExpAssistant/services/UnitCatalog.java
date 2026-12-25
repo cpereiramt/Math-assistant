@@ -18,6 +18,7 @@ public class UnitCatalog {
             unit("kg", "Quilograma", "MASS", "kg", "1"),
             unit("g", "Grama", "MASS", "kg", "0.001"),
             unit("m", "Metro", "LENGTH", "m", "1"),
+            unit("cm", "Centímetro", "LENGTH", "m", "0.01"),
             unit("km", "Quilômetro", "LENGTH", "m", "1000"),
             unit("s", "Segundo", "TIME", "s", "1"),
             unit("BRL", "Real brasileiro", "CURRENCY", "BRL", "1"),
