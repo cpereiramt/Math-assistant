@@ -399,8 +399,12 @@ class FormulaModerationIntegrationTest {
         call(post(API + "/builder/calculate").param("formulaId", id).content(
                 "{\"formula\":" + formula + ",\"inputs\":" + inputs + "}"), MEASURED_OWNER)
                 .andExpect(status().isOk()).andExpect(jsonPath("$.value").value("2.5"));
+        String reader = "reader@example.com";
+        call(post(API + "/mine/" + id + "/publish"), reader).andExpect(status().isNotFound());
         submit(id, MEASURED_OWNER);
         approve(id);
+        call(post(API + "/calculate").content(inputs), reader).andExpect(status().isOk())
+                .andExpect(jsonPath("$.value").value("2.5")).andExpect(jsonPath("$.unit").value("m"));
 
         call(put(path).content("""
                 {"name":"Centimeter","reference":"m","factor":"0.02","active":false,"version":%d}
